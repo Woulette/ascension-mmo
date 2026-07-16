@@ -8,13 +8,16 @@ OUT="$ROOT/public/game/decor"
 TMP="${TMPDIR:-/tmp}/ascension-decor-build"
 
 rm -rf "$TMP"
-mkdir -p "$TMP/terrain" "$OUT/terrain" "$OUT/structures" "$OUT/props" "$OUT/monuments" "$OUT/fx"
+mkdir -p "$TMP/terrain" "$TMP/fit" "$OUT/terrain" "$OUT/structures" "$OUT/props" "$OUT/monuments" "$OUT/fx"
 
 terrain="$SOURCE/terrain-atlas-alpha.png"
 architecture="$SOURCE/architecture-atlas-alpha.png"
 props="$SOURCE/props-atlas-alpha.png"
 statue="$SOURCE/angel-statue-alpha.png"
 effects="$SOURCE/environment-fx-alpha.png"
+cliffs="$SOURCE/cliff-edge-atlas-alpha.png"
+details="$SOURCE/sanctuary-detail-atlas-alpha.png"
+compact="$SOURCE/compact-architecture-atlas-alpha.png"
 
 crop_tile() {
   local name="$1"
@@ -22,11 +25,12 @@ crop_tile() {
   convert "$terrain" -crop "$geometry" +repage -filter point -resize 48x48! "$TMP/terrain/$name.png"
 }
 
-# Four deterministic grass variants, four paving variants, four edges, four corners.
-crop_tile 00-grass-a 48x48+150+142
-crop_tile 01-grass-b 48x48+450+142
-crop_tile 02-grass-c 48x48+751+142
-crop_tile 03-grass-d 48x48+1052+142
+# Four nearby patches from the same grass panel keep one ground tone while
+# retaining enough texture variation to avoid an obvious repeated stamp.
+crop_tile 00-grass-a 48x48+110+105
+crop_tile 01-grass-b 48x48+158+105
+crop_tile 02-grass-c 48x48+110+153
+crop_tile 03-grass-d 48x48+158+153
 crop_tile 04-paving-a 48x48+451+445
 crop_tile 05-paving-b 48x48+751+445
 crop_tile 06-paving-moss 48x48+751+1046
@@ -47,7 +51,40 @@ fit_asset() {
   local geometry="$2"
   local size="$3"
   local output="$4"
-  convert "$input" -crop "$geometry" +repage -trim +repage -filter point -resize "$size" -gravity south -background none -extent "$size" "$output"
+  local cell="$TMP/fit/$(basename "$output").cell.png"
+  local width height x y cell_width cell_height padding left top right bottom
+
+  convert "$input" -crop "$geometry" +repage "PNG32:$cell"
+
+  # The generated alpha boards can contain faint pixels along a cell boundary.
+  # Determine the content box from a solid-alpha mask, then crop the untouched
+  # RGBA cell so translucent antialiasing around the actual artwork is retained.
+  read -r width height x y < <(
+    convert "$cell" -alpha extract -threshold 35% -trim \
+      -format '%w %h %X %Y\n' info:
+  )
+
+  if [[ -z "${width:-}" || "$width" -le 1 || "$height" -le 1 ]]; then
+    echo "Impossible de détourer $output depuis $geometry" >&2
+    exit 1
+  fi
+
+  x="${x#+}"
+  y="${y#+}"
+  cell_width="$(identify -format '%w' "$cell")"
+  cell_height="$(identify -format '%h' "$cell")"
+  padding=6
+  left=$((x > padding ? x - padding : 0))
+  top=$((y > padding ? y - padding : 0))
+  right=$((x + width + padding < cell_width ? x + width + padding : cell_width))
+  bottom=$((y + height + padding < cell_height ? y + height + padding : cell_height))
+
+  convert "$cell" \
+    -crop "$((right - left))x$((bottom - top))+${left}+${top}" +repage \
+    -channel A -level 5%,100% +channel \
+    -filter point -resize "$size" \
+    -gravity south -background none -extent "$size" \
+    "PNG32:$output"
 }
 
 # Structure prefabs: each file is placed on the 48 px grid, never baked into a map image.
@@ -67,6 +104,51 @@ fit_asset "$architecture" 313x314+0+940 240x240 "$OUT/structures/cliff-platform-
 fit_asset "$architecture" 313x314+313+940 240x240 "$OUT/structures/cliff-platform-b.png"
 fit_asset "$architecture" 313x314+627+940 240x240 "$OUT/structures/cliff-platform-c.png"
 fit_asset "$architecture" 314x314+940+940 240x240 "$OUT/structures/cliff-platform-d.png"
+
+# Complete floating-island boundary kit. The source is a 4 × 4 atlas and the
+# row-major mapping below is intentionally stable for map data and previews.
+fit_asset "$cliffs" 313x313+0+0 240x240 "$OUT/structures/cliff-edge-south-a.png"
+fit_asset "$cliffs" 314x313+313+0 240x240 "$OUT/structures/cliff-edge-south-b.png"
+fit_asset "$cliffs" 313x313+627+0 240x240 "$OUT/structures/cliff-edge-west-a.png"
+fit_asset "$cliffs" 314x313+940+0 240x240 "$OUT/structures/cliff-edge-east-a.png"
+fit_asset "$cliffs" 313x314+0+313 240x240 "$OUT/structures/cliff-corner-nw.png"
+fit_asset "$cliffs" 314x314+313+313 240x240 "$OUT/structures/cliff-corner-ne.png"
+fit_asset "$cliffs" 313x314+627+313 240x240 "$OUT/structures/cliff-corner-sw.png"
+fit_asset "$cliffs" 314x314+940+313 240x240 "$OUT/structures/cliff-corner-se.png"
+fit_asset "$cliffs" 313x290+0+627 240x240 "$OUT/structures/cliff-inner-nw.png"
+fit_asset "$cliffs" 314x290+313+627 240x240 "$OUT/structures/cliff-inner-ne.png"
+fit_asset "$cliffs" 313x290+627+627 240x240 "$OUT/structures/cliff-inner-sw.png"
+fit_asset "$cliffs" 314x290+940+627 240x240 "$OUT/structures/cliff-inner-se.png"
+fit_asset "$cliffs" 313x354+0+900 240x288 "$OUT/structures/cliff-waterfall.png"
+fit_asset "$cliffs" 314x354+313+900 240x240 "$OUT/structures/cliff-ivy.png"
+fit_asset "$cliffs" 313x354+627+900 240x240 "$OUT/structures/cliff-rubble.png"
+fit_asset "$cliffs" 314x354+940+900 240x240 "$OUT/structures/cliff-ruin.png"
+
+# Sanctuary details: reusable ruins, vegetation clusters, terrain overlays and
+# waterfall caps. These stay separate instead of being baked into a map image.
+fit_asset "$details" 313x313+0+0 144x240 "$OUT/structures/ruin-column-tall.png"
+fit_asset "$details" 314x313+313+0 144x144 "$OUT/structures/ruin-column-short.png"
+fit_asset "$details" 313x313+627+0 192x240 "$OUT/structures/ruin-wall-star.png"
+fit_asset "$details" 314x313+940+0 240x144 "$OUT/structures/ruin-wall-arches.png"
+fit_asset "$details" 313x297+0+330 240x192 "$OUT/structures/ruin-corner.png"
+fit_asset "$details" 314x297+313+330 192x192 "$OUT/structures/ruin-arch.png"
+fit_asset "$details" 313x297+627+330 192x192 "$OUT/structures/ruin-wing.png"
+fit_asset "$details" 314x297+940+330 192x192 "$OUT/structures/ruin-shrine.png"
+fit_asset "$details" 313x313+0+627 144x96 "$OUT/props/vegetation-flower-rock.png"
+fit_asset "$details" 314x313+313+627 144x96 "$OUT/props/vegetation-shrub-flower.png"
+fit_asset "$details" 313x313+627+627 144x144 "$OUT/props/vegetation-rock-ivy.png"
+fit_asset "$details" 314x313+940+627 96x96 "$OUT/props/vegetation-rubble.png"
+fit_asset "$details" 313x314+0+940 144x144 "$OUT/terrain/paving-grass-overlay.png"
+fit_asset "$details" 314x314+313+940 144x144 "$OUT/terrain/paving-moss-overlay.png"
+fit_asset "$details" 313x314+627+940 192x192 "$OUT/fx/waterfall-lip.png"
+fit_asset "$details" 314x314+940+940 192x144 "$OUT/fx/waterfall-splash.png"
+
+# Compact route modules produced after the first in-game composition revealed
+# that the original staircase dominated the whole sanctuary.
+fit_asset "$compact" 627x627+0+0 240x144 "$OUT/structures/stairs-short.png"
+fit_asset "$compact" 627x627+627+0 240x192 "$OUT/structures/landing-compact.png"
+fit_asset "$compact" 627x627+0+627 240x192 "$OUT/structures/bridge-transition-west.png"
+fit_asset "$compact" 627x627+627+627 240x192 "$OUT/structures/bridge-transition-east.png"
 
 # Natural props. Their collision footprints are declared separately in TypeScript.
 fit_asset "$props" 312x312+1+1 48x48 "$OUT/props/rock-small.png"

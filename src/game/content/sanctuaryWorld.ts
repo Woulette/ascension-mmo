@@ -8,8 +8,8 @@ export const WORLD_PIXEL_WIDTH = WORLD_WIDTH * TILE_SIZE;
 export const WORLD_PIXEL_HEIGHT = WORLD_HEIGHT * TILE_SIZE;
 
 export const SANCTUARY_SPAWN: GridPoint = { x: 20, y: 15 };
-export const SANCTUARY_EXIT: GridPoint = { x: 64, y: 23 };
-export const SANCTUARY_CAMERA_TARGET: GridPoint = { x: 20, y: 14 };
+export const SANCTUARY_EXIT: GridPoint = { x: 61, y: 25 };
+export const SANCTUARY_CAMERA_TARGET: GridPoint = { x: 21, y: 18 };
 
 interface TileBand {
   readonly yMin: number;
@@ -19,14 +19,24 @@ interface TileBand {
 }
 
 const groundBands: readonly TileBand[] = [
-  { yMin: 10, yMax: 13, xMin: 10, xMax: 30 },
-  { yMin: 14, yMax: 18, xMin: 7, xMax: 33 },
-  { yMin: 19, yMax: 22, xMin: 5, xMax: 33 },
-  { yMin: 23, yMax: 26, xMin: 7, xMax: 27 },
-  { yMin: 27, yMax: 29, xMin: 10, xMax: 25 },
-  { yMin: 16, yMax: 20, xMin: 58, xMax: 75 },
-  { yMin: 21, yMax: 34, xMin: 55, xMax: 79 },
-  { yMin: 35, yMax: 38, xMin: 59, xMax: 76 },
+  // The sanctuary is deliberately stepped instead of rectangular. Large cliff
+  // modules cover these one-to-three tile changes and give the island its
+  // irregular silhouette without baking the map into a background image.
+  { yMin: 9, yMax: 10, xMin: 14, xMax: 27 },
+  { yMin: 11, yMax: 12, xMin: 10, xMax: 30 },
+  { yMin: 13, yMax: 15, xMin: 8, xMax: 33 },
+  { yMin: 16, yMax: 20, xMin: 6, xMax: 35 },
+  { yMin: 21, yMax: 24, xMin: 7, xMax: 35 },
+  { yMin: 25, yMax: 27, xMin: 9, xMax: 34 },
+  { yMin: 28, yMax: 30, xMin: 12, xMax: 31 },
+
+  // The first open-world continuation is close enough to be visible beyond a
+  // short bridge, while still reading as a separate floating landmass.
+  { yMin: 18, yMax: 19, xMin: 49, xMax: 64 },
+  { yMin: 20, yMax: 22, xMin: 46, xMax: 68 },
+  { yMin: 23, yMax: 29, xMin: 43, xMax: 71 },
+  { yMin: 30, yMax: 33, xMin: 47, xMax: 69 },
+  { yMin: 34, yMax: 36, xMin: 51, xMax: 66 },
 ];
 
 const pathTiles = new Set<string>();
@@ -39,11 +49,14 @@ const addRect = (x: number, y: number, width: number, height: number): void => {
   }
 };
 
-addRect(16, 13, 9, 5);
-addRect(18, 18, 5, 7);
-addRect(18, 22, 12, 4);
-addRect(27, 22, 34, 3);
-addRect(58, 20, 11, 7);
+// A compact invocation terrace feeds one clear route: south from the statue,
+// then east across the bridge. It is wide enough for future grid-based combat
+// without turning the whole island into paving.
+addRect(17, 13, 7, 5);
+addRect(18, 18, 5, 9);
+addRect(20, 24, 13, 3);
+addRect(30, 24, 17, 3);
+addRect(43, 23, 20, 5);
 
 const blockedTiles = new Set<string>();
 
@@ -55,12 +68,16 @@ const blockRect = (x: number, y: number, width: number, height: number): void =>
   }
 };
 
-blockRect(11, 11, 18, 2);
-blockRect(7, 18, 2, 3);
-blockRect(29, 19, 3, 4);
-blockRect(12, 25, 2, 2);
-blockRect(61, 18, 3, 3);
-blockRect(70, 27, 3, 3);
+// Only the grounded footprint of tall decor is blocked. Their transparent
+// upper portions may overlap tiles visually without creating invisible walls.
+blockRect(13, 9, 15, 3);
+blockRect(9, 17, 3, 2);
+blockRect(12, 22, 3, 2);
+blockRect(29, 17, 3, 2);
+blockRect(28, 21, 3, 2);
+blockRect(48, 20, 3, 2);
+blockRect(65, 21, 3, 2);
+blockRect(67, 29, 3, 2);
 
 export const isWorldTileInside = ({ x, y }: GridPoint): boolean =>
   x >= 0 && y >= 0 && x < WORLD_WIDTH && y < WORLD_HEIGHT;
@@ -96,9 +113,17 @@ export const worldToTile = (x: number, y: number): GridPoint => ({
   y: Math.floor(y / TILE_SIZE),
 });
 
+const tileHash = ({ x, y }: GridPoint): number => {
+  let value = Math.imul(x + 1, 0x45d9f3b) ^ Math.imul(y + 1, 0x27d4eb2d);
+  value ^= value >>> 16;
+  value = Math.imul(value, 0x45d9f3b);
+  value ^= value >>> 16;
+  return value >>> 0;
+};
+
 export const terrainFrameFor = (point: GridPoint): number => {
   if (!isPathTile(point)) {
-    return Math.abs((point.x * 31 + point.y * 17) % 4);
+    return tileHash(point) % 4;
   }
 
   const north = isPathTile({ x: point.x, y: point.y - 1 });
@@ -115,5 +140,11 @@ export const terrainFrameFor = (point: GridPoint): number => {
   if (!west) return 10;
   if (!east) return 11;
 
-  return 4 + Math.abs((point.x * 13 + point.y * 7) % 4);
+  const variation = tileHash(point);
+
+  // Keep the route visually calm and readable. Heavy moss/cracks are rare
+  // accents; the old 50% frequency made every paving tile look unrelated.
+  if (variation % 29 === 0) return 7;
+  if (variation % 11 === 0) return 6;
+  return 4 + (variation % 2);
 };

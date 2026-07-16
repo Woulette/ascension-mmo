@@ -24,9 +24,6 @@ export function GameShell() {
       <div className="loading-screen" data-ready={ready} role="status">
         Assemblage du sanctuaire…
       </div>
-      <p className="decor-hint" data-ready={ready}>
-        Aperçu du décor · glissez pour explorer
-      </p>
       <RotateDeviceOverlay />
     </main>
   );

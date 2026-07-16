@@ -19,9 +19,10 @@ Le premier jalon utilise une autorité locale. Une passerelle réseau pourra rem
 ## Rendu modulaire
 
 - Aucune grande image de carte n’est chargée.
-- Terrain : atlas de seize tuiles 48 × 48.
-- Architecture, statue, rochers, fleurs et végétation : PNG transparents indépendants.
-- Cascades et nuages : spritesheets animées séparées.
+- Terrain : atlas de seize tuiles 48 × 48, avec variantes de sol homogènes et usure rare.
+- Architecture, statue, contours de falaise, ruines, rochers, fleurs et végétation : PNG transparents indépendants.
+- Cascades en trois pièces et nuages en plusieurs plans : assets séparés avec animation légère côté Phaser.
 - Les chunks de 32 × 32 cases sont chargés/déchargés autour de la caméra.
 - Le calque de navigation reste indépendant du rendu.
 - Zoom de caméra recalculé avec la taille du téléphone.
+- La profondeur des objets est affinée à partir de leur pied afin de préparer les futurs passages devant/derrière le héros.

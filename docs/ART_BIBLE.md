@@ -22,6 +22,10 @@
 - Plateau isolé, nuages, cascades, pierre claire, végétation verte et fleurs bleu-blanc.
 - Un seul axe de sortie : chemin vertical, virage à 90°, pont horizontal.
 - Les éléments bloquants doivent être visuellement évidents.
+- La grande île doit avoir un contour organique et continu, jamais une plaque rectangulaire entourée d’îlots carrés.
+- Les détails se placent en amas asymétriques ; le chemin central reste plus calme afin de guider le regard.
+- Les cascades commencent sur une vraie lèvre rocheuse et se terminent par une écume séparée.
+- Le ciel utilise un dégradé, des bancs de nuages modulaires et quelques îlots lointains, sans image de fond aplatie.
 
 ## Interdits
 

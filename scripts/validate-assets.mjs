@@ -16,11 +16,15 @@ const assets = [
   png("public/game/decor/fx/cloud-mist.png", 1152, 144),
 
   png("public/game/decor/structures/stairs.png", 240, 192),
+  png("public/game/decor/structures/stairs-short.png", 240, 144),
   png("public/game/decor/structures/landing-north.png", 240, 192),
   png("public/game/decor/structures/landing-south.png", 240, 192),
+  png("public/game/decor/structures/landing-compact.png", 240, 192),
   png("public/game/decor/structures/bridge-middle.png", 240, 144),
   png("public/game/decor/structures/bridge-west.png", 240, 144),
   png("public/game/decor/structures/bridge-east.png", 240, 144),
+  png("public/game/decor/structures/bridge-transition-west.png", 240, 192),
+  png("public/game/decor/structures/bridge-transition-east.png", 240, 192),
   png("public/game/decor/structures/railing-north.png", 192, 96),
   png("public/game/decor/structures/railing-south.png", 192, 96),
   png("public/game/decor/structures/railing-west-cap.png", 96, 96),
@@ -30,6 +34,31 @@ const assets = [
   ...["a", "b", "c", "d"].map((variant) =>
     png(`public/game/decor/structures/cliff-platform-${variant}.png`, 240, 240),
   ),
+  png("public/game/decor/structures/cliff-edge-south-a.png", 240, 240),
+  png("public/game/decor/structures/cliff-edge-south-b.png", 240, 240),
+  png("public/game/decor/structures/cliff-edge-west-a.png", 240, 240),
+  png("public/game/decor/structures/cliff-edge-east-a.png", 240, 240),
+  png("public/game/decor/structures/cliff-corner-nw.png", 240, 240),
+  png("public/game/decor/structures/cliff-corner-ne.png", 240, 240),
+  png("public/game/decor/structures/cliff-corner-sw.png", 240, 240),
+  png("public/game/decor/structures/cliff-corner-se.png", 240, 240),
+  png("public/game/decor/structures/cliff-inner-nw.png", 240, 240),
+  png("public/game/decor/structures/cliff-inner-ne.png", 240, 240),
+  png("public/game/decor/structures/cliff-inner-sw.png", 240, 240),
+  png("public/game/decor/structures/cliff-inner-se.png", 240, 240),
+  png("public/game/decor/structures/cliff-waterfall.png", 240, 288),
+  png("public/game/decor/structures/cliff-ivy.png", 240, 240),
+  png("public/game/decor/structures/cliff-rubble.png", 240, 240),
+  png("public/game/decor/structures/cliff-ruin.png", 240, 240),
+
+  png("public/game/decor/structures/ruin-column-tall.png", 144, 240),
+  png("public/game/decor/structures/ruin-column-short.png", 144, 144),
+  png("public/game/decor/structures/ruin-wall-star.png", 192, 240),
+  png("public/game/decor/structures/ruin-wall-arches.png", 240, 144),
+  png("public/game/decor/structures/ruin-corner.png", 240, 192),
+  png("public/game/decor/structures/ruin-arch.png", 192, 192),
+  png("public/game/decor/structures/ruin-wing.png", 192, 192),
+  png("public/game/decor/structures/ruin-shrine.png", 192, 192),
 
   png("public/game/decor/props/rock-small.png", 48, 48),
   png("public/game/decor/props/rocks-medium.png", 96, 96),
@@ -47,6 +76,15 @@ const assets = [
   png("public/game/decor/props/crystal-pedestal.png", 48, 96),
   png("public/game/decor/props/cloud-puff.png", 144, 96),
   png("public/game/decor/props/floating-rock.png", 96, 144),
+  png("public/game/decor/props/vegetation-flower-rock.png", 144, 96),
+  png("public/game/decor/props/vegetation-shrub-flower.png", 144, 96),
+  png("public/game/decor/props/vegetation-rock-ivy.png", 144, 144),
+  png("public/game/decor/props/vegetation-rubble.png", 96, 96),
+
+  png("public/game/decor/terrain/paving-grass-overlay.png", 144, 144),
+  png("public/game/decor/terrain/paving-moss-overlay.png", 144, 144),
+  png("public/game/decor/fx/waterfall-lip.png", 192, 192),
+  png("public/game/decor/fx/waterfall-splash.png", 192, 144),
 ];
 
 const forbiddenRuntimeFiles = [
@@ -75,6 +113,10 @@ const readPngHeader = async (filePath) => {
 };
 
 for (const asset of assets) {
+  if (asset.width % 48 !== 0 || asset.height % 48 !== 0) {
+    throw new Error(`${asset.path}: dimensions hors grille de 48 px.`);
+  }
+
   const absolutePath = path.resolve(process.cwd(), asset.path);
   const header = await readPngHeader(absolutePath);
 
