@@ -33,12 +33,6 @@ interface CloudPlacement {
   readonly flipX?: boolean;
 }
 
-interface WaterfallPlacement {
-  readonly tileX: number;
-  readonly tileY: number;
-  readonly flipX?: boolean;
-}
-
 const chunkKey = (x: number, y: number): string => `${x}:${y}`;
 
 const FAR_CLOUDS: readonly CloudPlacement[] = [
@@ -62,12 +56,6 @@ const NEAR_CLOUDS: readonly CloudPlacement[] = [
   { tileX: 57, tileY: 40, scale: 1.22, alpha: 0.76, scrollFactor: 0.86 },
   { tileX: 74, tileY: 40, scale: 1.3, alpha: 0.78, scrollFactor: 0.84, flipX: true },
   { tileX: 79, tileY: 27, scale: 1.18, alpha: 0.74, scrollFactor: 0.88 },
-];
-
-const WATERFALLS: readonly WaterfallPlacement[] = [
-  { tileX: 4, tileY: 16 },
-  { tileX: 31, tileY: 15, flipX: true },
-  { tileX: 58, tileY: 33 },
 ];
 
 const depthFromFoot = (baseDepth: number, footY: number): number =>
@@ -117,7 +105,6 @@ export class WorldScene extends Phaser.Scene {
 
     this.createAnimations();
     this.createSkyLayer();
-    this.createWaterfalls();
     this.createDecorObjects();
     this.createDebugLayer();
 
@@ -208,10 +195,7 @@ export class WorldScene extends Phaser.Scene {
     });
 
     const floatingRocks = [
-      { x: 2, y: 18, scale: 0.68, flipX: false },
-      { x: 37, y: 10, scale: 0.54, flipX: true },
-      { x: 48, y: 29, scale: 0.46, flipX: false },
-      { x: 77, y: 12, scale: 0.62, flipX: true },
+      { x: 2, y: 18, scale: 0.58, flipX: false },
     ];
 
     floatingRocks.forEach((placement, index) => {
@@ -260,39 +244,6 @@ export class WorldScene extends Phaser.Scene {
         repeat: -1,
       });
     });
-  }
-
-  private createWaterfalls(): void {
-    if (!this.textures.exists("cliff-waterfall")) {
-      return;
-    }
-
-    for (const placement of WATERFALLS) {
-      const x = placement.tileX * TILE_SIZE;
-      const y = placement.tileY * TILE_SIZE;
-      this.add
-        .image(x, y, "cliff-waterfall")
-        .setOrigin(0)
-        .setFlipX(placement.flipX ?? false)
-        .setDepth(depthFromFoot(12, y + 288));
-
-      if (this.textures.exists("waterfall-splash")) {
-        const splash = this.add
-          .image(x + 24, y + 148, "waterfall-splash")
-          .setOrigin(0)
-          .setFlipX(placement.flipX ?? false)
-          .setDepth(depthFromFoot(13, y + 292));
-
-        this.tweens.add({
-          targets: splash,
-          alpha: 0.78,
-          duration: 760,
-          ease: "Sine.InOut",
-          yoyo: true,
-          repeat: -1,
-        });
-      }
-    }
   }
 
   private createDecorObjects(): void {

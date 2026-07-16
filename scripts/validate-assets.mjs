@@ -17,12 +17,18 @@ const assets = [
 
   png("public/game/decor/structures/stairs.png", 240, 192),
   png("public/game/decor/structures/stairs-short.png", 240, 144),
+  png("public/game/decor/structures/stairs-v3.png", 240, 96),
   png("public/game/decor/structures/landing-north.png", 240, 192),
   png("public/game/decor/structures/landing-south.png", 240, 192),
   png("public/game/decor/structures/landing-compact.png", 240, 192),
+  png("public/game/decor/structures/landing-v2.png", 288, 192),
+  png("public/game/decor/structures/landing-v3.png", 288, 144),
   png("public/game/decor/structures/bridge-middle.png", 240, 144),
   png("public/game/decor/structures/bridge-west.png", 240, 144),
   png("public/game/decor/structures/bridge-east.png", 240, 144),
+  png("public/game/decor/structures/bridge-v2-west.png", 240, 144),
+  png("public/game/decor/structures/bridge-v2-middle.png", 240, 144),
+  png("public/game/decor/structures/bridge-v2-east.png", 240, 144),
   png("public/game/decor/structures/bridge-transition-west.png", 240, 192),
   png("public/game/decor/structures/bridge-transition-east.png", 240, 192),
   png("public/game/decor/structures/railing-north.png", 192, 96),
@@ -50,6 +56,16 @@ const assets = [
   png("public/game/decor/structures/cliff-ivy.png", 240, 240),
   png("public/game/decor/structures/cliff-rubble.png", 240, 240),
   png("public/game/decor/structures/cliff-ruin.png", 240, 240),
+  png("public/game/decor/structures/cliff-v2-south-a.png", 240, 144),
+  png("public/game/decor/structures/cliff-v2-south-b.png", 240, 144),
+  png("public/game/decor/structures/cliff-v2-west.png", 144, 240),
+  png("public/game/decor/structures/cliff-v2-east.png", 144, 240),
+  png("public/game/decor/structures/cliff-v2-corner-nw.png", 240, 240),
+  png("public/game/decor/structures/cliff-v2-corner-ne.png", 240, 240),
+  png("public/game/decor/structures/cliff-v2-corner-sw.png", 240, 240),
+  png("public/game/decor/structures/cliff-v2-waterfall.png", 336, 288),
+  png("public/game/decor/structures/cliff-side-left-v2.png", 288, 576),
+  png("public/game/decor/structures/cliff-side-right-v2.png", 288, 576),
 
   png("public/game/decor/structures/ruin-column-tall.png", 144, 240),
   png("public/game/decor/structures/ruin-column-short.png", 144, 144),
@@ -98,10 +114,15 @@ const forbiddenRuntimeFiles = [
 const readPngHeader = async (filePath) => {
   const file = await readFile(filePath);
   const header = file.subarray(0, 26);
+  const iend = Buffer.from("0000000049454e44ae426082", "hex");
 
   const signature = header.subarray(0, 8).toString("hex");
   if (signature !== "89504e470d0a1a0a") {
     throw new Error(`${filePath} n’est pas un PNG valide.`);
+  }
+
+  if (file.length < iend.length || !file.subarray(-iend.length).equals(iend)) {
+    throw new Error(`${filePath} est tronqué ou ne se termine pas par un chunk IEND valide.`);
   }
 
   return {

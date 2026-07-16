@@ -9,7 +9,7 @@ export const WORLD_PIXEL_HEIGHT = WORLD_HEIGHT * TILE_SIZE;
 
 export const SANCTUARY_SPAWN: GridPoint = { x: 20, y: 15 };
 export const SANCTUARY_EXIT: GridPoint = { x: 61, y: 25 };
-export const SANCTUARY_CAMERA_TARGET: GridPoint = { x: 21, y: 18 };
+export const SANCTUARY_CAMERA_TARGET: GridPoint = { x: 20, y: 16.5 };
 
 interface TileBand {
   readonly yMin: number;
@@ -19,16 +19,13 @@ interface TileBand {
 }
 
 const groundBands: readonly TileBand[] = [
-  // The sanctuary is deliberately stepped instead of rectangular. Large cliff
-  // modules cover these one-to-three tile changes and give the island its
-  // irregular silhouette without baking the map into a background image.
-  { yMin: 9, yMax: 10, xMin: 14, xMax: 27 },
-  { yMin: 11, yMax: 12, xMin: 10, xMax: 30 },
-  { yMin: 13, yMax: 15, xMin: 8, xMax: 33 },
-  { yMin: 16, yMax: 20, xMin: 6, xMax: 35 },
-  { yMin: 21, yMax: 24, xMin: 7, xMax: 35 },
-  { yMin: 25, yMax: 27, xMin: 9, xMax: 34 },
-  { yMin: 28, yMax: 30, xMin: 12, xMax: 31 },
+  // One compact plateau. Its measured steps correspond directly to the calm
+  // cliff kit instead of relying on detached mini-islands to hide sky holes.
+  { yMin: 9, yMax: 11, xMin: 9, xMax: 31 },
+  { yMin: 12, yMax: 16, xMin: 8, xMax: 33 },
+  { yMin: 17, yMax: 22, xMin: 8, xMax: 29 },
+  { yMin: 23, yMax: 27, xMin: 7, xMax: 26 },
+  { yMin: 28, yMax: 30, xMin: 10, xMax: 26 },
 
   // The first open-world continuation is close enough to be visible beyond a
   // short bridge, while still reading as a separate floating landmass.
@@ -49,14 +46,13 @@ const addRect = (x: number, y: number, width: number, height: number): void => {
   }
 };
 
-// A compact invocation terrace feeds one clear route: south from the statue,
-// then east across the bridge. It is wide enough for future grid-based combat
-// without turning the whole island into paving.
+// One calm, continuous axis leads from the invocation terrace to the eastern
+// exit. The bridge begins close to the central path instead of after a long
+// paved strip through the lawn.
 addRect(17, 13, 7, 5);
-addRect(18, 18, 5, 9);
-addRect(20, 24, 13, 3);
-addRect(30, 24, 17, 3);
-addRect(43, 23, 20, 5);
+addRect(18, 18, 5, 6);
+addRect(20, 21, 43, 3);
+addRect(59, 24, 4, 2);
 
 const blockedTiles = new Set<string>();
 
@@ -68,16 +64,14 @@ const blockRect = (x: number, y: number, width: number, height: number): void =>
   }
 };
 
-// Only the grounded footprint of tall decor is blocked. Their transparent
-// upper portions may overlap tiles visually without creating invisible walls.
+// The statue and the four visible crystal pillars are the only placed objects
+// with a collision footprint in this sober composition. Falaises and void are
+// already excluded by the ground mask.
 blockRect(13, 9, 15, 3);
-blockRect(9, 17, 3, 2);
-blockRect(12, 22, 3, 2);
-blockRect(29, 17, 3, 2);
-blockRect(28, 21, 3, 2);
-blockRect(48, 20, 3, 2);
-blockRect(65, 21, 3, 2);
-blockRect(67, 29, 3, 2);
+blockRect(16, 15, 1, 1);
+blockRect(24, 15, 1, 1);
+blockRect(16, 20, 1, 1);
+blockRect(24, 20, 1, 1);
 
 export const isWorldTileInside = ({ x, y }: GridPoint): boolean =>
   x >= 0 && y >= 0 && x < WORLD_WIDTH && y < WORLD_HEIGHT;
@@ -123,7 +117,9 @@ const tileHash = ({ x, y }: GridPoint): number => {
 
 export const terrainFrameFor = (point: GridPoint): number => {
   if (!isPathTile(point)) {
-    return tileHash(point) % 4;
+    // One restrained grass base prevents generated samples with incompatible
+    // edge lighting from revealing the 48 px grid as a checkerboard.
+    return 0;
   }
 
   const north = isPathTile({ x: point.x, y: point.y - 1 });

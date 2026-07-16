@@ -16,6 +16,8 @@ props="$SOURCE/props-atlas-alpha.png"
 statue="$SOURCE/angel-statue-alpha.png"
 effects="$SOURCE/environment-fx-alpha.png"
 cliffs="$SOURCE/cliff-edge-atlas-alpha.png"
+cliffs_v2="$SOURCE/cliff-edge-atlas-v2-alpha.png"
+side_cliffs_v2="$SOURCE/side-cliffs-v2-alpha.png"
 details="$SOURCE/sanctuary-detail-atlas-alpha.png"
 compact="$SOURCE/compact-architecture-atlas-alpha.png"
 
@@ -44,7 +46,11 @@ crop_tile 13-corner-ne 48x48+1054+998
 crop_tile 14-corner-sw 48x48+451+1094
 crop_tile 15-corner-se 48x48+754+1094
 
-montage "$TMP"/terrain/*.png -tile 4x4 -geometry 48x48+0+0 -background none "$OUT/terrain/sanctuary-terrain.png"
+montage "$TMP"/terrain/*.png -tile 4x4 -geometry 48x48+0+0 -background none "$TMP/sanctuary-terrain-base.png"
+# Bring the generated yellow-green board back to the calmer olive palette of
+# the approved reference while keeping the path stone warm and readable.
+convert "$TMP/sanctuary-terrain-base.png" -modulate 90,78,104 \
+  "PNG32:$OUT/terrain/sanctuary-terrain.png"
 
 fit_asset() {
   local input="$1"
@@ -124,6 +130,31 @@ fit_asset "$cliffs" 314x354+313+900 240x240 "$OUT/structures/cliff-ivy.png"
 fit_asset "$cliffs" 313x354+627+900 240x240 "$OUT/structures/cliff-rubble.png"
 fit_asset "$cliffs" 314x354+940+900 240x240 "$OUT/structures/cliff-ruin.png"
 
+# Calm, tileable sanctuary border kit. Unlike the legacy pieces above, these
+# modules contain no flowers, boulders or complete mini-island silhouettes.
+# Their content reaches the intended join edges so the first area can read as
+# one continuous plateau instead of a pile of decorated blocks.
+fit_asset "$cliffs_v2" 418x418+0+0 240x144 "$OUT/structures/cliff-v2-south-a.png"
+fit_asset "$cliffs_v2" 418x418+836+836 240x144 "$OUT/structures/cliff-v2-south-b.png"
+fit_asset "$cliffs_v2" 418x418+418+0 144x240 "$OUT/structures/cliff-v2-west.png"
+fit_asset "$cliffs_v2" 418x418+836+0 144x240 "$OUT/structures/cliff-v2-east.png"
+fit_asset "$cliffs_v2" 418x418+0+418 240x240 "$OUT/structures/cliff-v2-corner-nw.png"
+fit_asset "$cliffs_v2" 418x418+836+418 240x240 "$OUT/structures/cliff-v2-corner-ne.png"
+fit_asset "$cliffs_v2" 418x418+0+836 240x240 "$OUT/structures/cliff-v2-corner-sw.png"
+fit_asset "$cliffs_v2" 418x418+418+836 336x288 "$OUT/structures/cliff-v2-waterfall.png"
+
+# Map-scale side boundaries: one coherent face per side, kept as reusable
+# prefabs rather than a flattened scene. Their inner grass strip joins the
+# separately tiled walkable plateau.
+fit_asset "$side_cliffs_v2" 836x941+0+0 288x576 "$OUT/structures/cliff-side-left-v2.png"
+fit_asset "$side_cliffs_v2" 836x941+836+0 288x576 "$OUT/structures/cliff-side-right-v2.png"
+convert "$OUT/structures/cliff-side-left-v2.png" -modulate 90,78,104 \
+  "$TMP/cliff-side-left-v2.png"
+convert "$OUT/structures/cliff-side-right-v2.png" -modulate 90,78,104 \
+  "$TMP/cliff-side-right-v2.png"
+mv "$TMP/cliff-side-left-v2.png" "$OUT/structures/cliff-side-left-v2.png"
+mv "$TMP/cliff-side-right-v2.png" "$OUT/structures/cliff-side-right-v2.png"
+
 # Sanctuary details: reusable ruins, vegetation clusters, terrain overlays and
 # waterfall caps. These stay separate instead of being baked into a map image.
 fit_asset "$details" 313x313+0+0 144x240 "$OUT/structures/ruin-column-tall.png"
@@ -149,6 +180,22 @@ fit_asset "$compact" 627x627+0+0 240x144 "$OUT/structures/stairs-short.png"
 fit_asset "$compact" 627x627+627+0 240x192 "$OUT/structures/landing-compact.png"
 fit_asset "$compact" 627x627+0+627 240x192 "$OUT/structures/bridge-transition-west.png"
 fit_asset "$compact" 627x627+627+627 240x192 "$OUT/structures/bridge-transition-east.png"
+
+# Recalibrated route prefabs. The original bridge drawings occupied only about
+# 163 px inside 240 px canvases, which created visible gaps when snapped to the
+# grid. These production variants deliberately fill their full logical span.
+convert "$OUT/structures/landing-north.png" -trim +repage -filter point \
+  -resize 288x192! "PNG32:$OUT/structures/landing-v2.png"
+convert "$OUT/structures/landing-north.png" -trim +repage -filter point \
+  -resize 288x144! "PNG32:$OUT/structures/landing-v3.png"
+convert "$OUT/structures/stairs-short.png" -trim +repage -filter point \
+  -resize 240x96! "PNG32:$OUT/structures/stairs-v3.png"
+convert "$OUT/structures/bridge-west.png" -trim +repage -filter point \
+  -resize 240x144! "PNG32:$OUT/structures/bridge-v2-west.png"
+convert "$OUT/structures/bridge-middle.png" -trim +repage -filter point \
+  -resize 240x144! "PNG32:$OUT/structures/bridge-v2-middle.png"
+convert "$OUT/structures/bridge-east.png" -trim +repage -filter point \
+  -resize 240x144! "PNG32:$OUT/structures/bridge-v2-east.png"
 
 # Natural props. Their collision footprints are declared separately in TypeScript.
 fit_asset "$props" 312x312+1+1 48x48 "$OUT/props/rock-small.png"

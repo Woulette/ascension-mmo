@@ -21,11 +21,14 @@
 - Statue angélique monumentale adossée à la falaise au nord.
 - Plateau isolé, nuages, cascades, pierre claire, végétation verte et fleurs bleu-blanc.
 - Un seul axe de sortie : chemin vertical, virage à 90°, pont horizontal.
+- Le cadrage de départ contient une seule structure dominante : statue, petit parvis, escalier court, chemin, pont et exactement deux cascades.
 - Les éléments bloquants doivent être visuellement évidents.
 - La grande île doit avoir un contour organique et continu, jamais une plaque rectangulaire entourée d’îlots carrés.
-- Les détails se placent en amas asymétriques ; le chemin central reste plus calme afin de guider le regard.
-- Les cascades commencent sur une vraie lèvre rocheuse et se terminent par une écume séparée.
+- Les détails se limitent à quelques amas asymétriques près des bords ; de larges espaces d’herbe calmes et le chemin central dégagé guident le regard.
+- Aucune arche, colonne, aile sculptée, ruine autonome ou composition préassemblée de végétation dans la zone d’apparition.
+- Les cascades sont intégrées à un module de falaise avec lèvre et écume lisibles ; ne jamais superposer une seconde gerbe flottante au même endroit.
 - Le ciel utilise un dégradé, des bancs de nuages modulaires et quelques îlots lointains, sans image de fond aplatie.
+- Même les grandes bordures latérales restent des prefabs transparents séparés du terrain, des cascades et de l’architecture : la map n’est jamais une illustration unique.
 
 ## Interdits
 
