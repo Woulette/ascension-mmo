@@ -1,0 +1,103 @@
+import { access, readFile } from "node:fs/promises";
+import path from "node:path";
+import process from "node:process";
+
+const png = (assetPath, width, height, alpha = true) => ({
+  path: assetPath,
+  width,
+  height,
+  alpha,
+});
+
+const assets = [
+  png("public/game/decor/terrain/sanctuary-terrain.png", 192, 192),
+  png("public/game/decor/monuments/angel-statue.png", 864, 672),
+  png("public/game/decor/fx/waterfall.png", 768, 384),
+  png("public/game/decor/fx/cloud-mist.png", 1152, 144),
+
+  png("public/game/decor/structures/stairs.png", 240, 192),
+  png("public/game/decor/structures/landing-north.png", 240, 192),
+  png("public/game/decor/structures/landing-south.png", 240, 192),
+  png("public/game/decor/structures/bridge-middle.png", 240, 144),
+  png("public/game/decor/structures/bridge-west.png", 240, 144),
+  png("public/game/decor/structures/bridge-east.png", 240, 144),
+  png("public/game/decor/structures/railing-north.png", 192, 96),
+  png("public/game/decor/structures/railing-south.png", 192, 96),
+  png("public/game/decor/structures/railing-west-cap.png", 96, 96),
+  png("public/game/decor/structures/railing-east-cap.png", 96, 96),
+  png("public/game/decor/structures/pillar.png", 48, 96),
+  png("public/game/decor/structures/crystal-pillar.png", 48, 96),
+  ...["a", "b", "c", "d"].map((variant) =>
+    png(`public/game/decor/structures/cliff-platform-${variant}.png`, 240, 240),
+  ),
+
+  png("public/game/decor/props/rock-small.png", 48, 48),
+  png("public/game/decor/props/rocks-medium.png", 96, 96),
+  png("public/game/decor/props/rocks-large.png", 144, 144),
+  png("public/game/decor/props/flowers-white.png", 48, 48),
+  png("public/game/decor/props/flowers-blue.png", 48, 48),
+  png("public/game/decor/props/flowers-mixed.png", 96, 48),
+  png("public/game/decor/props/grass-tuft.png", 48, 48),
+  png("public/game/decor/props/shrub.png", 96, 96),
+  png("public/game/decor/props/ivy.png", 96, 96),
+  png("public/game/decor/props/sky-tree.png", 144, 192),
+  png("public/game/decor/props/stone-block.png", 96, 96),
+  png("public/game/decor/props/carved-stone.png", 96, 96),
+  png("public/game/decor/props/blue-crystal.png", 96, 96),
+  png("public/game/decor/props/crystal-pedestal.png", 48, 96),
+  png("public/game/decor/props/cloud-puff.png", 144, 96),
+  png("public/game/decor/props/floating-rock.png", 96, 144),
+];
+
+const forbiddenRuntimeFiles = [
+  "public/game/maps/celestial-sanctuary/sanctuary-map.png",
+  "public/game/characters/hero/walk-down.png",
+  "public/game/characters/hero/walk-left.png",
+  "public/game/characters/hero/walk-right.png",
+  "public/game/characters/hero/walk-up.png",
+];
+
+const readPngHeader = async (filePath) => {
+  const file = await readFile(filePath);
+  const header = file.subarray(0, 26);
+
+  const signature = header.subarray(0, 8).toString("hex");
+  if (signature !== "89504e470d0a1a0a") {
+    throw new Error(`${filePath} n’est pas un PNG valide.`);
+  }
+
+  return {
+    width: header.readUInt32BE(16),
+    height: header.readUInt32BE(20),
+    colorType: header.readUInt8(25),
+    hasTransparencyChunk: file.includes(Buffer.from("tRNS")),
+  };
+};
+
+for (const asset of assets) {
+  const absolutePath = path.resolve(process.cwd(), asset.path);
+  const header = await readPngHeader(absolutePath);
+
+  if (header.width !== asset.width || header.height !== asset.height) {
+    throw new Error(
+      `${asset.path}: ${header.width}×${header.height}, attendu ${asset.width}×${asset.height}.`,
+    );
+  }
+
+  const hasAlpha =
+    header.colorType === 4 || header.colorType === 6 || header.hasTransparencyChunk;
+  if (asset.alpha && !hasAlpha) {
+    throw new Error(`${asset.path}: canal alpha requis.`);
+  }
+}
+
+for (const forbiddenPath of forbiddenRuntimeFiles) {
+  try {
+    await access(path.resolve(process.cwd(), forbiddenPath));
+    throw new Error(`${forbiddenPath}: ce fond aplati ou asset héros ne doit pas être chargé.`);
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+}
+
+console.log(`Assets modulaires validés : ${assets.length}`);
