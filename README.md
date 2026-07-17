@@ -17,13 +17,12 @@ npm run build
 
 ## Jalon actuel : sanctuaire jouable
 
-- terrain praticable composé de vraies tuiles 48 × 48, jamais d’une capture de la map ;
-- massif non praticable original regroupant la statue, la façade, les falaises et exactement deux cascades ;
+- prefab world-space original et cohérent regroupant le sol visible, la statue, les falaises et exactement deux cascades, jamais l’image de référence ;
 - bordure organique non praticable distincte pour la première île ouverte à l’est ;
-- parvis, escalier, chemin, pont, rive est et accessoires conservés comme objets/tuiles indépendants ;
+- pont original conservé comme objet séparé, avec corps et rambarde avant ;
 - monde logique de 80 × 48 cases chargé par chunks de 32 × 32 ;
-- collisions et navigation indépendantes du rendu ;
-- clic ou toucher pour déplacer le repère de navigation, glissement pour déplacer la caméra ;
+- collisions et navigation indépendantes du prefab visuel ;
+- clic ou toucher pour déplacer le héros, glissement pour déplacer la caméra ;
 - pont réellement traversable sur son tablier, avec rambardes bloquantes ;
 - rendu vérifié en jeu aux formats 874 × 402, 1536 × 864 et 1672 × 941.
 

@@ -5,17 +5,21 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SOURCE="$ROOT/art/source/decor"
 OUT="$ROOT/public/game/decor"
+HERO_OUT="$ROOT/public/game/characters/hero"
 TMP="${TMPDIR:-/tmp}/ascension-decor-build"
 
 rm -rf "$TMP"
-mkdir -p "$TMP/terrain" "$TMP/fit" "$OUT/terrain" "$OUT/structures" "$OUT/props" "$OUT/monuments" "$OUT/fx"
+mkdir -p "$TMP/terrain" "$TMP/fit" "$OUT/terrain" "$OUT/structures" "$OUT/props" "$OUT/monuments" "$OUT/fx" "$HERO_OUT"
 
 terrain="$SOURCE/terrain-atlas-alpha.png"
 architecture="$SOURCE/architecture-atlas-alpha.png"
 props="$SOURCE/props-atlas-alpha.png"
 statue="$SOURCE/angel-statue-alpha.png"
 massif="$SOURCE/sanctuary-massif-alpha.png"
+sanctuary_scene_v2="$SOURCE/sanctuary-scene-v2-alpha.png"
 east_island_rim="$SOURCE/east-island-rim-alpha.png"
+sky_bridge_v3="$SOURCE/sky-bridge-v3-alpha.png"
+hero_idle="$SOURCE/hero-idle-alpha.png"
 effects="$SOURCE/environment-fx-alpha.png"
 cliffs="$SOURCE/cliff-edge-atlas-alpha.png"
 cliffs_v2="$SOURCE/cliff-edge-atlas-v2-alpha.png"
@@ -235,6 +239,30 @@ convert "$statue" -trim +repage -filter point -resize 864x672 -gravity south -ba
 # consistent with the 48 px world grid.
 convert "$massif" -gravity north -background none -extent 1536x1056 \
   "PNG32:$OUT/monuments/sanctuary-massif.png"
+
+# Cohesive world-space spawn prefab. Navigation remains a separate logical
+# grid, but every visible element in the first sanctuary now shares one art
+# pass and one pixel scale.
+convert "$sanctuary_scene_v2" \
+  "PNG32:$OUT/monuments/sanctuary-scene-v2.png"
+
+# One continuous bridge avoids the visible repetition and scale mismatch of
+# the old five-tile modules. The lower crop is redrawn above the actor so the
+# near railing and deep arches retain correct occlusion.
+convert "$sky_bridge_v3" -trim +repage -filter point -resize 1200x \
+  -gravity north -background none -extent 1200x384 \
+  "PNG32:$OUT/structures/sky-bridge-v3.png"
+convert "$OUT/structures/sky-bridge-v3.png" \
+  -crop 1200x240+0+144 +repage \
+  -gravity south -background none -extent 1200x384 \
+  "PNG32:$TMP/sky-bridge-v3-front.png"
+mv "$TMP/sky-bridge-v3-front.png" "$OUT/structures/sky-bridge-v3-front.png"
+
+# A real original hero replaces the temporary navigation orb. The transparent
+# 96 px canvas keeps feet placement stable while preserving the source ratio.
+convert "$hero_idle" -trim +repage -filter point -resize x96 \
+  -gravity south -background none -extent 96x96 \
+  "PNG32:$HERO_OUT/idle.png"
 
 # Secondary open-world island: only its non-walkable rim is baked. The tiled
 # playable interior and the bridge entrance remain runtime terrain.

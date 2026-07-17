@@ -21,7 +21,7 @@ Le premier jalon utilise une autorité locale. Une passerelle réseau pourra rem
 - Aucune image complète de carte n’est chargée. Deux grands prefabs portent uniquement les frontières non praticables du sanctuaire et de la rive est ; le gameplay reste construit séparément.
 - Terrain : atlas de seize tuiles 48 × 48, avec variantes de sol homogènes et usure rare.
 - Parvis, escalier, pont, rive est, rochers, fleurs et végétation : PNG transparents indépendants.
-- Le terrain visible déborde volontairement sous l’alpha du massif pour éviter les fentes de ciel ; un masque logique plus étroit interdit au joueur de passer sous les falaises.
+- La zone d’apparition est dessinée par un prefab world-space cohérent ; un masque logique indépendant interdit au joueur de passer sous les falaises et les tuiles runtime ne sont rendues que sur l’île est.
 - Nuages en plusieurs plans : silhouettes fixes animées par une dérive légère, sans morphing entre formes différentes.
 - Les chunks de 32 × 32 cases sont chargés/déchargés autour de la caméra.
 - Le calque de navigation reste indépendant du rendu.

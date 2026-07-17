@@ -18,15 +18,15 @@ interface TileBand {
   readonly xMax: number;
 }
 
-const visibleGroundBands: readonly TileBand[] = [
-  // The grass deliberately extends underneath the macro-prefab. Its alpha and
-  // rocky arms define the visible shoreline, avoiding a second, rectangular
-  // grass silhouette and the sky-blue seams that would otherwise appear along
-  // the widening inner walls.
+const sanctuaryGroundBands: readonly TileBand[] = [
+  // Logical land mask for the cohesive spawn prefab. It is no longer rendered
+  // as tiles: the single art pass owns the visible grass and paving.
   { yMin: 12, yMax: 22, xMin: 11, xMax: 29 },
   { yMin: 23, yMax: 25, xMin: 12, xMax: 28 },
   { yMin: 26, yMax: 28, xMin: 14, xMax: 26 },
+];
 
+const easternGroundBands: readonly TileBand[] = [
   // The eastern macro-rim masks this deliberately generous tiled interior.
   // Progressive bands avoid leaking through its transparent outer corners.
   { yMin: 16, yMax: 17, xMin: 51, xMax: 72 },
@@ -36,7 +36,7 @@ const visibleGroundBands: readonly TileBand[] = [
 
 const walkableGroundBands: readonly TileBand[] = [
   // Collision stays conservative even though extra grass is rendered under
-  // the massif. The actor can never disappear beneath an opaque cliff arm.
+  // the prefab. The actor can never disappear beneath an opaque cliff arm.
   { yMin: 12, yMax: 28, xMin: 14, xMax: 26 },
   { yMin: 18, yMax: 28, xMin: 50, xMax: 72 },
 ];
@@ -91,7 +91,13 @@ export const isWorldTileInside = ({ x, y }: GridPoint): boolean =>
   x >= 0 && y >= 0 && x < WORLD_WIDTH && y < WORLD_HEIGHT;
 
 export const isGroundTile = (point: GridPoint): boolean =>
-  isInBands(point, visibleGroundBands);
+  isInBands(point, sanctuaryGroundBands) || isInBands(point, easternGroundBands);
+
+// Only the second island still needs runtime terrain tiles. Rendering the
+// first island's old grass/path grid beneath its new alpha would recreate the
+// rectangular slab and mixed pixel scales that the cohesive prefab removes.
+export const isRuntimeTerrainTile = (point: GridPoint): boolean =>
+  isInBands(point, easternGroundBands);
 
 const isWalkableGroundTile = (point: GridPoint): boolean =>
   isInBands(point, walkableGroundBands);

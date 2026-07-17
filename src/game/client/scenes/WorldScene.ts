@@ -10,8 +10,7 @@ import {
   WORLD_PIXEL_HEIGHT,
   WORLD_PIXEL_WIDTH,
   WORLD_WIDTH,
-  isGroundTile,
-  isPathTile,
+  isRuntimeTerrainTile,
   isWorldTileWalkable,
   terrainFrameFor,
   tileToWorldCenter,
@@ -102,6 +101,7 @@ export class WorldScene extends Phaser.Scene {
       frameHeight: 144,
     });
     this.load.image("cloud-puff", "/game/decor/props/cloud-puff.png");
+    this.load.image("hero-idle", "/game/characters/hero/idle.png");
 
     for (const texture of DECOR_TEXTURES) {
       this.load.image(texture.key, texture.url);
@@ -115,7 +115,7 @@ export class WorldScene extends Phaser.Scene {
 
     this.createSkyLayer();
     this.createDecorObjects();
-    this.createNavigationMarker();
+    this.createPlayer();
     this.createDebugLayer();
 
     const cameraTarget = tileToWorldCenter(SANCTUARY_CAMERA_TARGET);
@@ -259,29 +259,21 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  private createNavigationMarker(): void {
+  private createPlayer(): void {
     const start = tileToWorldCenter(SANCTUARY_SPAWN);
-    const shadow = this.add.ellipse(0, 13, 30, 12, 0x173344, 0.35);
-    const leftWing = this.add
-      .triangle(-13, -1, 0, 8, 12, 0, 4, -8, 0xf7e5b5, 0.9)
-      .setStrokeStyle(2, 0x6a4b2b, 0.9);
-    const rightWing = this.add
-      .triangle(13, -1, 0, 8, -12, 0, -4, -8, 0xf7e5b5, 0.9)
-      .setStrokeStyle(2, 0x6a4b2b, 0.9);
-    const halo = this.add
-      .circle(0, -5, 11, 0xffd77a, 0.88)
-      .setStrokeStyle(3, 0x3b2b20, 0.95);
-    const core = this.add.circle(0, -5, 5, 0xf8fbff, 1);
+    const shadow = this.add.ellipse(0, 21, 30, 12, 0x173344, 0.3);
+    const hero = this.add
+      .image(0, 24, "hero-idle")
+      .setOrigin(0.5, 1);
 
     this.navigator = this.add
-      .container(start.x, start.y, [shadow, leftWing, rightWing, halo, core])
-      .setDepth(50);
+      .container(start.x, start.y, [shadow, hero])
+      .setDepth(50 + start.y / WORLD_PIXEL_HEIGHT);
 
     this.tweens.add({
-      targets: [halo, core],
-      y: "-=2",
-      alpha: 0.72,
-      duration: 900,
+      targets: hero,
+      y: 22,
+      duration: 1200,
       ease: "Sine.InOut",
       yoyo: true,
       repeat: -1,
@@ -393,13 +385,13 @@ export class WorldScene extends Phaser.Scene {
     for (let y = yMin; y < yMax; y += 1) {
       for (let x = xMin; x < xMax; x += 1) {
         const point = { x, y };
-        if (!isGroundTile(point) && !isPathTile(point)) continue;
+        if (!isRuntimeTerrainTile(point)) continue;
 
         const image = this.add
           .image(x * TILE_SIZE, y * TILE_SIZE, "sanctuary-terrain", terrainFrameFor(point))
           .setOrigin(0)
-          // The massif owns the shoreline silhouette. Paving and grass both
-          // remain beneath it so no square tile can cut across a cliff edge.
+          // The cohesive spawn prefab owns its own terrain. Runtime tiles are
+          // reserved for the separate eastern island.
           .setDepth(10);
         images.push(image);
       }

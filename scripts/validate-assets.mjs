@@ -2,17 +2,19 @@ import { access, readFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
-const png = (assetPath, width, height, alpha = true) => ({
+const png = (assetPath, width, height, alpha = true, gridAligned = true) => ({
   path: assetPath,
   width,
   height,
   alpha,
+  gridAligned,
 });
 
 const assets = [
   png("public/game/decor/terrain/sanctuary-terrain.png", 192, 192),
   png("public/game/decor/monuments/angel-statue.png", 864, 672),
   png("public/game/decor/monuments/sanctuary-massif.png", 1536, 1056),
+  png("public/game/decor/monuments/sanctuary-scene-v2.png", 1536, 1024, true, false),
   png("public/game/decor/monuments/east-island-rim.png", 1536, 1056),
   png("public/game/decor/fx/waterfall.png", 768, 384),
   png("public/game/decor/fx/cloud-mist.png", 1152, 144),
@@ -33,6 +35,8 @@ const assets = [
   png("public/game/decor/structures/bridge-v2-east.png", 240, 144),
   png("public/game/decor/structures/bridge-v2-middle-front.png", 240, 144),
   png("public/game/decor/structures/bridge-v2-east-front.png", 240, 144),
+  png("public/game/decor/structures/sky-bridge-v3.png", 1200, 384),
+  png("public/game/decor/structures/sky-bridge-v3-front.png", 1200, 384),
   png("public/game/decor/structures/bridge-transition-west.png", 240, 192),
   png("public/game/decor/structures/bridge-transition-east.png", 240, 192),
   png("public/game/decor/structures/railing-north.png", 192, 96),
@@ -105,6 +109,7 @@ const assets = [
   png("public/game/decor/terrain/paving-moss-overlay.png", 144, 144),
   png("public/game/decor/fx/waterfall-lip.png", 192, 192),
   png("public/game/decor/fx/waterfall-splash.png", 192, 144),
+  png("public/game/characters/hero/idle.png", 96, 96),
 ];
 
 const forbiddenRuntimeFiles = [
@@ -138,7 +143,7 @@ const readPngHeader = async (filePath) => {
 };
 
 for (const asset of assets) {
-  if (asset.width % 48 !== 0 || asset.height % 48 !== 0) {
+  if (asset.gridAligned && (asset.width % 48 !== 0 || asset.height % 48 !== 0)) {
     throw new Error(`${asset.path}: dimensions hors grille de 48 px.`);
   }
 
@@ -161,7 +166,7 @@ for (const asset of assets) {
 for (const forbiddenPath of forbiddenRuntimeFiles) {
   try {
     await access(path.resolve(process.cwd(), forbiddenPath));
-    throw new Error(`${forbiddenPath}: ce fond aplati ou asset héros ne doit pas être chargé.`);
+    throw new Error(`${forbiddenPath}: ce fond aplati ou ancien asset temporaire ne doit pas être chargé.`);
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }

@@ -7,6 +7,7 @@ import {
   WORLD_WIDTH,
   isGroundTile,
   isPathTile,
+  isRuntimeTerrainTile,
   isWorldTileWalkable,
   terrainFrameFor,
 } from "../../src/game/content/sanctuaryWorld";
@@ -67,7 +68,7 @@ describe("sanctuary pathfinding", () => {
     }
   });
 
-  it("étend le rendu sous le massif sans ouvrir ses falaises à la marche", () => {
+  it("conserve le masque logique du prefab sans ouvrir ses falaises", () => {
     expect(isGroundTile({ x: 11, y: 12 })).toBe(true);
     expect(isGroundTile({ x: 29, y: 22 })).toBe(true);
     expect(isGroundTile({ x: 14, y: 12 })).toBe(true);
@@ -82,6 +83,13 @@ describe("sanctuary pathfinding", () => {
     expect(isWorldTileWalkable({ x: 14, y: 16 })).toBe(true);
     expect(isWorldTileWalkable({ x: 26, y: 16 })).toBe(true);
     expect(isWorldTileWalkable({ x: 27, y: 16 })).toBe(false);
+  });
+
+  it("ne rend plus de tuiles rectangulaires sous le prefab cohérent", () => {
+    expect(isRuntimeTerrainTile({ x: 20, y: 16 })).toBe(false);
+    expect(isRuntimeTerrainTile({ x: 20, y: 22 })).toBe(false);
+    expect(isRuntimeTerrainTile({ x: 34, y: 22 })).toBe(false);
+    expect(isRuntimeTerrainTile({ x: 61, y: 25 })).toBe(true);
   });
 
   it("masque la rive est sous son contour sans bloquer l’arrivée du pont", () => {

@@ -12,9 +12,9 @@
 
 - Case logique : 48 × 48 px.
 - Chunks du monde : 32 × 32 cases, chargés autour de la caméra.
-- Massif du sanctuaire : prefab transparent de 32 × 22 cases pour toute la frontière non praticable.
+- Sanctuaire de départ : prefab transparent original de 1536 × 1024 px pour une seule échelle et une seule palette visibles.
 - Rive ouverte : second prefab transparent de 32 × 22 cases, limité à son contour non praticable et ouvert à l’ouest pour le pont.
-- Le personnage sera produit seulement après validation du décor.
+- Personnage original : silhouette chibi sur une toile transparente de 96 × 96 px.
 - Aucun lissage lors de l’affichage ou du redimensionnement.
 
 ## Sanctuaire céleste
@@ -25,11 +25,10 @@
 - Le cadrage de départ contient une seule structure dominante : statue, petit parvis, escalier court, chemin, pont et exactement deux cascades.
 - Les éléments bloquants doivent être visuellement évidents.
 - La grande île doit avoir un contour organique et continu, jamais une plaque rectangulaire entourée d’îlots carrés.
-- Les détails se limitent à quelques amas asymétriques près des bords ; de larges espaces d’herbe calmes et le chemin central dégagé guident le regard.
-- Aucune arche, colonne, aile sculptée, ruine autonome ou composition préassemblée de végétation dans la zone d’apparition.
+- Les détails sont denses sur les falaises et asymétriques dans l’herbe, tandis que le chemin central reste parfaitement lisible.
 - Les cascades sont intégrées à un module de falaise avec lèvre et écume lisibles ; ne jamais superposer une seconde gerbe flottante au même endroit.
 - Le ciel utilise un dégradé, des bancs de nuages modulaires et quelques îlots lointains, sans image de fond aplatie.
-- Le massif peut réunir statue, façade, falaises et cascades parce que cet ensemble est entièrement non praticable. Le sol, le chemin, le pont, la navigation et la rive ouverte restent séparés : la map n’est jamais une illustration complète.
+- Le prefab peut réunir le sol visible, le chemin, le parvis, la statue, les falaises et les cascades afin de garantir une cohérence artistique. Le pont, le héros, la navigation, les collisions et la rive ouverte restent de vrais éléments séparés : l’image de référence n’est jamais chargée dans le jeu.
 
 ## Interdits
 
