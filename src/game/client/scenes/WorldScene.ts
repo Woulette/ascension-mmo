@@ -514,6 +514,15 @@ export class WorldScene extends Phaser.Scene {
       moving: this.movementTween !== null,
     };
 
+    // A DOM-readable mirror lets automated visual QA verify the real tile
+    // reached inside the canvas without adding any visible debug interface.
+    document.documentElement.dataset.ascensionTile =
+      `${this.navigatorTile.x},${this.navigatorTile.y}`;
+    document.documentElement.dataset.ascensionQueuedSteps =
+      String(this.movementQueue.length);
+    document.documentElement.dataset.ascensionMoving =
+      String(this.movementTween !== null);
+
     window.dispatchEvent(
       new CustomEvent("ascension:navigation", {
         detail: debugWindow.__ASCENSION_DEBUG__,
