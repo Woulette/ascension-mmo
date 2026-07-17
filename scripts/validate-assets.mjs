@@ -12,6 +12,8 @@ const png = (assetPath, width, height, alpha = true) => ({
 const assets = [
   png("public/game/decor/terrain/sanctuary-terrain.png", 192, 192),
   png("public/game/decor/monuments/angel-statue.png", 864, 672),
+  png("public/game/decor/monuments/sanctuary-massif.png", 1536, 1056),
+  png("public/game/decor/monuments/east-island-rim.png", 1536, 1056),
   png("public/game/decor/fx/waterfall.png", 768, 384),
   png("public/game/decor/fx/cloud-mist.png", 1152, 144),
 
@@ -29,6 +31,8 @@ const assets = [
   png("public/game/decor/structures/bridge-v2-west.png", 240, 144),
   png("public/game/decor/structures/bridge-v2-middle.png", 240, 144),
   png("public/game/decor/structures/bridge-v2-east.png", 240, 144),
+  png("public/game/decor/structures/bridge-v2-middle-front.png", 240, 144),
+  png("public/game/decor/structures/bridge-v2-east-front.png", 240, 144),
   png("public/game/decor/structures/bridge-transition-west.png", 240, 192),
   png("public/game/decor/structures/bridge-transition-east.png", 240, 192),
   png("public/game/decor/structures/railing-north.png", 192, 96),

@@ -1,6 +1,6 @@
 # Ascension MMO
 
-Prototype de décor modulaire pour un MMORPG fantasy 2D mobile. Le futur héros, un jeune ange aux pouvoirs endormis, apparaîtra dans ce sanctuaire avant de rejoindre le monde ouvert et de refermer les failles qui menacent la Terre.
+Prototype jouable de MMORPG fantasy 2D mobile. Le joueur apparaît dans un sanctuaire céleste, descend du parvis de la statue puis emprunte un pont vers la première zone ouverte.
 
 ## Commandes
 
@@ -15,13 +15,16 @@ npm test
 npm run build
 ```
 
-## Jalon actuel : décor avant personnage
+## Jalon actuel : sanctuaire jouable
 
-- aucune grande image de carte n’est affichée dans le jeu ;
-- terrain composé de tuiles 48 × 48 ;
-- statue, pont, escaliers, falaises, végétation et cascades séparés ;
+- terrain praticable composé de vraies tuiles 48 × 48, jamais d’une capture de la map ;
+- massif non praticable original regroupant la statue, la façade, les falaises et exactement deux cascades ;
+- bordure organique non praticable distincte pour la première île ouverte à l’est ;
+- parvis, escalier, chemin, pont, rive est et accessoires conservés comme objets/tuiles indépendants ;
 - monde logique de 80 × 48 cases chargé par chunks de 32 × 32 ;
-- collisions et navigation indépendantes des pixels ;
-- aperçu mobile en paysage, déplaçable au glissement, sans joystick.
+- collisions et navigation indépendantes du rendu ;
+- clic ou toucher pour déplacer le repère de navigation, glissement pour déplacer la caméra ;
+- pont réellement traversable sur son tablier, avec rambardes bloquantes ;
+- rendu vérifié en jeu aux formats 874 × 402, 1536 × 864 et 1672 × 941.
 
 Les décisions artistiques et techniques sont documentées dans `docs/`.

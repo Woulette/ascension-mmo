@@ -4,6 +4,7 @@ import { DECOR_TEXTURES, SANCTUARY_DECOR } from "@/game/content/sanctuaryDecor";
 import {
   CHUNK_SIZE,
   SANCTUARY_CAMERA_TARGET,
+  SANCTUARY_SPAWN,
   TILE_SIZE,
   WORLD_HEIGHT,
   WORLD_PIXEL_HEIGHT,
@@ -11,17 +12,20 @@ import {
   WORLD_WIDTH,
   isGroundTile,
   isPathTile,
+  isWorldTileWalkable,
   terrainFrameFor,
   tileToWorldCenter,
   worldToTile,
 } from "@/game/content/sanctuaryWorld";
 import type { GridPoint } from "@/game/core/grid";
+import { findPath } from "@/game/core/pathfinding";
 
 interface DragState {
   readonly pointerX: number;
   readonly pointerY: number;
   readonly scrollX: number;
   readonly scrollY: number;
+  readonly dragged: boolean;
 }
 
 interface CloudPlacement {
@@ -34,6 +38,8 @@ interface CloudPlacement {
 }
 
 const chunkKey = (x: number, y: number): string => `${x}:${y}`;
+const DRAG_THRESHOLD = 12;
+const STEP_DURATION = 135;
 
 const FAR_CLOUDS: readonly CloudPlacement[] = [
   { tileX: 1, tileY: 7, scale: 1.75, alpha: 0.34, scrollFactor: 0.46 },
@@ -75,6 +81,10 @@ export class WorldScene extends Phaser.Scene {
   private readonly chunks = new Map<string, Phaser.GameObjects.Image[]>();
   private dragState: DragState | null = null;
   private activeChunk: GridPoint = { x: Number.NaN, y: Number.NaN };
+  private navigator: Phaser.GameObjects.Container | null = null;
+  private navigatorTile: GridPoint = SANCTUARY_SPAWN;
+  private movementQueue: GridPoint[] = [];
+  private movementTween: Phaser.Tweens.Tween | null = null;
 
   constructor() {
     super("world");
@@ -103,9 +113,9 @@ export class WorldScene extends Phaser.Scene {
     this.cameras.main.setBounds(0, 0, WORLD_PIXEL_WIDTH, WORLD_PIXEL_HEIGHT);
     this.cameras.main.roundPixels = true;
 
-    this.createAnimations();
     this.createSkyLayer();
     this.createDecorObjects();
+    this.createNavigationMarker();
     this.createDebugLayer();
 
     const cameraTarget = tileToWorldCenter(SANCTUARY_CAMERA_TARGET);
@@ -115,13 +125,13 @@ export class WorldScene extends Phaser.Scene {
 
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.startDrag, this);
     this.input.on(Phaser.Input.Events.POINTER_MOVE, this.dragCamera, this);
-    this.input.on(Phaser.Input.Events.POINTER_UP, this.stopDrag, this);
+    this.input.on(Phaser.Input.Events.POINTER_UP, this.finishPointer, this);
     this.scale.on(Phaser.Scale.Events.RESIZE, this.resizeCamera, this);
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.off(Phaser.Input.Events.POINTER_DOWN, this.startDrag, this);
       this.input.off(Phaser.Input.Events.POINTER_MOVE, this.dragCamera, this);
-      this.input.off(Phaser.Input.Events.POINTER_UP, this.stopDrag, this);
+      this.input.off(Phaser.Input.Events.POINTER_UP, this.finishPointer, this);
       this.scale.off(Phaser.Scale.Events.RESIZE, this.resizeCamera, this);
     });
 
@@ -130,17 +140,6 @@ export class WorldScene extends Phaser.Scene {
 
   update(): void {
     this.syncChunks(false);
-  }
-
-  private createAnimations(): void {
-    if (!this.anims.exists("cloud-drift")) {
-      this.anims.create({
-        key: "cloud-drift",
-        frames: this.anims.generateFrameNumbers("cloud-mist", { start: 0, end: 3 }),
-        frameRate: 3,
-        repeat: -1,
-      });
-    }
   }
 
   private createSkyLayer(): void {
@@ -232,12 +231,13 @@ export class WorldScene extends Phaser.Scene {
         .setFlipX(placement.flipX ?? false)
         .setAlpha(placement.alpha)
         .setScrollFactor(placement.scrollFactor)
-        .setDepth(depth)
-        .play({ key: "cloud-drift", startFrame: index % 4, delay: index * 90 });
+        .setDepth(depth);
 
       this.tweens.add({
         targets: cloud,
         x: cloud.x + (placement.flipX ? -10 : 10),
+        y: cloud.y - 4,
+        alpha: Phaser.Math.Clamp(placement.alpha + 0.08, 0, 1),
         duration: 5200 + index * 230,
         ease: "Sine.InOut",
         yoyo: true,
@@ -257,6 +257,37 @@ export class WorldScene extends Phaser.Scene {
         image.y + image.displayHeight * (1 - (placement.originY ?? 0));
       image.setDepth(depthFromFoot(placement.depth, footY));
     }
+  }
+
+  private createNavigationMarker(): void {
+    const start = tileToWorldCenter(SANCTUARY_SPAWN);
+    const shadow = this.add.ellipse(0, 13, 30, 12, 0x173344, 0.35);
+    const leftWing = this.add
+      .triangle(-13, -1, 0, 8, 12, 0, 4, -8, 0xf7e5b5, 0.9)
+      .setStrokeStyle(2, 0x6a4b2b, 0.9);
+    const rightWing = this.add
+      .triangle(13, -1, 0, 8, -12, 0, -4, -8, 0xf7e5b5, 0.9)
+      .setStrokeStyle(2, 0x6a4b2b, 0.9);
+    const halo = this.add
+      .circle(0, -5, 11, 0xffd77a, 0.88)
+      .setStrokeStyle(3, 0x3b2b20, 0.95);
+    const core = this.add.circle(0, -5, 5, 0xf8fbff, 1);
+
+    this.navigator = this.add
+      .container(start.x, start.y, [shadow, leftWing, rightWing, halo, core])
+      .setDepth(50);
+
+    this.tweens.add({
+      targets: [halo, core],
+      y: "-=2",
+      alpha: 0.72,
+      duration: 900,
+      ease: "Sine.InOut",
+      yoyo: true,
+      repeat: -1,
+    });
+
+    this.publishNavigationState();
   }
 
   private createDebugLayer(): void {
@@ -367,7 +398,9 @@ export class WorldScene extends Phaser.Scene {
         const image = this.add
           .image(x * TILE_SIZE, y * TILE_SIZE, "sanctuary-terrain", terrainFrameFor(point))
           .setOrigin(0)
-          .setDepth(isPathTile(point) ? 14 : 10);
+          // The massif owns the shoreline silhouette. Paving and grass both
+          // remain beneath it so no square tile can cut across a cliff edge.
+          .setDepth(10);
         images.push(image);
       }
     }
@@ -381,20 +414,116 @@ export class WorldScene extends Phaser.Scene {
       pointerY: pointer.y,
       scrollX: this.cameras.main.scrollX,
       scrollY: this.cameras.main.scrollY,
+      dragged: false,
     };
   }
 
   private dragCamera(pointer: Phaser.Input.Pointer): void {
     if (!pointer.isDown || !this.dragState) return;
 
+    const deltaX = this.dragState.pointerX - pointer.x;
+    const deltaY = this.dragState.pointerY - pointer.y;
+
+    if (
+      !this.dragState.dragged &&
+      Math.hypot(deltaX, deltaY) < DRAG_THRESHOLD
+    ) {
+      return;
+    }
+
+    if (!this.dragState.dragged) {
+      this.dragState = { ...this.dragState, dragged: true };
+      this.cameras.main.stopFollow();
+    }
+
     const zoom = this.cameras.main.zoom;
     this.cameras.main.scrollX =
-      this.dragState.scrollX + (this.dragState.pointerX - pointer.x) / zoom;
+      this.dragState.scrollX + deltaX / zoom;
     this.cameras.main.scrollY =
-      this.dragState.scrollY + (this.dragState.pointerY - pointer.y) / zoom;
+      this.dragState.scrollY + deltaY / zoom;
   }
 
-  private stopDrag(): void {
+  private finishPointer(pointer: Phaser.Input.Pointer): void {
+    const shouldMove = this.dragState !== null && !this.dragState.dragged;
     this.dragState = null;
+
+    if (!shouldMove) return;
+
+    this.moveNavigatorTo(worldToTile(pointer.worldX, pointer.worldY));
+  }
+
+  private moveNavigatorTo(destination: GridPoint): void {
+    if (!this.navigator || this.movementTween || !isWorldTileWalkable(destination)) {
+      return;
+    }
+
+    const path = findPath(
+      {
+        width: WORLD_WIDTH,
+        height: WORLD_HEIGHT,
+        isWalkable: isWorldTileWalkable,
+      },
+      this.navigatorTile,
+      destination,
+    );
+
+    if (path.length === 0) return;
+
+    this.movementQueue = [...path];
+    this.cameras.main.startFollow(this.navigator, true, 0.08, 0.08);
+    this.walkNextStep();
+  }
+
+  private walkNextStep(): void {
+    const marker = this.navigator;
+    const next = this.movementQueue.shift();
+
+    if (!marker || !next) {
+      this.movementTween = null;
+      this.publishNavigationState();
+      return;
+    }
+
+    const target = tileToWorldCenter(next);
+    this.movementTween = this.tweens.add({
+      targets: marker,
+      x: target.x,
+      y: target.y,
+      duration: STEP_DURATION,
+      ease: "Linear",
+      onUpdate: () => {
+        marker.setDepth(50 + marker.y / WORLD_PIXEL_HEIGHT);
+      },
+      onComplete: () => {
+        this.navigatorTile = next;
+        this.movementTween = null;
+        this.publishNavigationState();
+        this.walkNextStep();
+      },
+    });
+
+    this.publishNavigationState();
+  }
+
+  private publishNavigationState(): void {
+    const debugWindow = window as typeof window & {
+      __ASCENSION_DEBUG__?: {
+        readonly tile: GridPoint;
+        readonly queuedSteps: number;
+        readonly moving: boolean;
+      };
+    };
+
+    debugWindow.__ASCENSION_DEBUG__ = {
+      tile: { ...this.navigatorTile },
+      queuedSteps: this.movementQueue.length,
+      moving: this.movementTween !== null,
+    };
+
+    window.dispatchEvent(
+      new CustomEvent("ascension:navigation", {
+        detail: debugWindow.__ASCENSION_DEBUG__,
+      }),
+    );
   }
 }

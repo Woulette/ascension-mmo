@@ -18,11 +18,14 @@ Le premier jalon utilise une autorité locale. Une passerelle réseau pourra rem
 
 ## Rendu modulaire
 
-- Aucune grande image de carte n’est chargée.
+- Aucune image complète de carte n’est chargée. Deux grands prefabs portent uniquement les frontières non praticables du sanctuaire et de la rive est ; le gameplay reste construit séparément.
 - Terrain : atlas de seize tuiles 48 × 48, avec variantes de sol homogènes et usure rare.
-- Architecture, statue, contours de falaise, ruines, rochers, fleurs et végétation : PNG transparents indépendants.
-- Cascades en trois pièces et nuages en plusieurs plans : assets séparés avec animation légère côté Phaser.
+- Parvis, escalier, pont, rive est, rochers, fleurs et végétation : PNG transparents indépendants.
+- Le terrain visible déborde volontairement sous l’alpha du massif pour éviter les fentes de ciel ; un masque logique plus étroit interdit au joueur de passer sous les falaises.
+- Nuages en plusieurs plans : silhouettes fixes animées par une dérive légère, sans morphing entre formes différentes.
 - Les chunks de 32 × 32 cases sont chargés/déchargés autour de la caméra.
 - Le calque de navigation reste indépendant du rendu.
+- Le clic/toucher déclenche un pathfinding cardinal puis un déplacement interpolé de 135 ms par case.
+- Le corps du pont est sous le joueur et un calque de rambarde avant est au-dessus de lui.
 - Zoom de caméra recalculé avec la taille du téléphone.
 - La profondeur des objets est affinée à partir de leur pied afin de préparer les futurs passages devant/derrière le héros.

@@ -1,6 +1,6 @@
 # Relais — Ascension MMO
 
-Dernière mise à jour : 16 juillet 2026.
+Dernière mise à jour : 17 juillet 2026.
 
 ## Périmètre strict
 
@@ -19,23 +19,26 @@ Dernière mise à jour : 16 juillet 2026.
 - Le héros est un jeune ange en forme presque humaine ; ses transformations réveillent les pouvoirs de sa race.
 - Objectif global : refermer les failles qui déstabilisent la Terre.
 
-## État du décor — passe 3 cohérente
+## État du décor — sanctuaire jouable vérifié
 
 - Next.js 16, React 19, Phaser 3 et Vitest.
 - Atlas terrain de seize tuiles 48 × 48.
-- 88 assets runtime séparés et validés : statue, architecture, falaises raccordables, ruines en réserve, végétation, cascades et nuages.
-- Le plateau principal forme une île irrégulière bordée par `cliff-side-left-v2`, `cliff-side-right-v2` et les bords sud v2 ; les anciens `cliff-platform-*` restent réservés aux îlots éloignés.
-- Parvis `landing-v3`, escalier court `stairs-v3`, chemin vertical lisible, virage à l’est et pont v2 assemblé avec ses modules ouest/milieu/est.
-- Nuages en plusieurs plans et cascades ancrées dans le contour, jamais flottantes au milieu du ciel.
+- 92 assets runtime validés.
+- `sanctuary-massif.png` réunit uniquement la frontière non praticable : statue, façade, falaises organiques, végétation de bord et exactement deux cascades.
+- Le sol en tuiles déborde derrière le massif pour remplir son ouverture sans coutures ; les collisions restent limitées à l’intérieur sûr.
+- Parvis `landing-v3`, escalier `stairs-v3`, chemin vertical lisible et pont v2 à raccord carré.
+- Corps du pont sous le joueur, calques de rambarde avant au-dessus ; seule la rangée centrale du tablier est praticable.
+- `east-island-rim.png` donne à la rive est un contour organique continu, avec une ouverture de pont, un centre en vraies tuiles et une sortie en `(61, 25)`.
+- Repère angélique temporaire déplaçable au clic/toucher ; caméra suiveuse après le premier déplacement.
+- Nuages en plusieurs plans, sans changement brutal de silhouette.
 - Monde logique 80 × 48, chunks 32 × 32.
-- Apparition future `(20, 15)`, première sortie `(61, 25)`.
-- Aperçu tactile déplaçable pour valider le décor avant de produire le personnage.
+- Apparition `(20, 15)`, première sortie `(61, 25)`.
 - Le fond aplati et les sprites du héros ont été retirés de `public/game`.
-- Les grandes bordures latérales sont elles-mêmes des prefabs transparents séparés : la scène n’est jamais exportée en une seule image.
+- Le sol jouable, le pont, les collisions et la rive ouverte restent indépendants du macro-prefab ; la scène complète n’est jamais exportée en image.
 
 ## Critères visuels à ne pas reperdre
 
-- La référence reste `art/source/starting-zone-reference.jpeg` ; elle sert uniquement de direction artistique.
+- La cible actuelle est `art/source/starting-zone-reference-v2.png` ; elle sert uniquement de direction artistique.
 - Aucun grand rectangle d’herbe nu ne doit toucher directement le ciel dans le cadrage initial.
 - La composition initiale suit un budget strict : une statue, un petit parvis, un escalier, un chemin, un pont droit et deux cascades.
 - La statue, son parvis, le chemin, le virage et le début du pont doivent être lisibles ensemble.
@@ -45,4 +48,4 @@ Dernière mise à jour : 16 juillet 2026.
 
 ## Validation avant publication
 
-Exécuter `npm run build:decor` puis `npm run check`. Vérifier en paysage et aux largeurs mobiles que le sanctuaire est bien assemblé à partir des modules séparés, que les deux cascades sont correctement ancrées, que les espaces calmes restent lisibles et que le glissement de caméra révèle la continuité vers l’est. Comparer le cadrage à `art/source/starting-zone-reference.jpeg` avant publication. Ne commencer le héros qu’après validation du décor par l’utilisateur.
+Exécuter `npm run build:decor` puis `npm run check`. Vérifier le spawn en 874 × 402, 1536 × 864 et 1672 × 941, puis déplacer le repère au moins jusqu’à `(32, 22)` sur le pont et `(61, 25)` sur la rive est. Contrôler les erreurs console, la continuité des rambardes et l’absence de ciel entre le massif et le terrain. Comparer à `art/source/starting-zone-reference-v2.png` avant publication.

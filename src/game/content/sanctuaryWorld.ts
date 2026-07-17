@@ -18,23 +18,37 @@ interface TileBand {
   readonly xMax: number;
 }
 
-const groundBands: readonly TileBand[] = [
-  // One compact plateau. Its measured steps correspond directly to the calm
-  // cliff kit instead of relying on detached mini-islands to hide sky holes.
-  { yMin: 9, yMax: 11, xMin: 9, xMax: 31 },
-  { yMin: 12, yMax: 16, xMin: 8, xMax: 33 },
-  { yMin: 17, yMax: 22, xMin: 8, xMax: 29 },
-  { yMin: 23, yMax: 27, xMin: 7, xMax: 26 },
-  { yMin: 28, yMax: 30, xMin: 10, xMax: 26 },
+const visibleGroundBands: readonly TileBand[] = [
+  // The grass deliberately extends underneath the macro-prefab. Its alpha and
+  // rocky arms define the visible shoreline, avoiding a second, rectangular
+  // grass silhouette and the sky-blue seams that would otherwise appear along
+  // the widening inner walls.
+  { yMin: 12, yMax: 22, xMin: 11, xMax: 29 },
+  { yMin: 23, yMax: 25, xMin: 12, xMax: 28 },
+  { yMin: 26, yMax: 28, xMin: 14, xMax: 26 },
 
-  // The first open-world continuation is close enough to be visible beyond a
-  // short bridge, while still reading as a separate floating landmass.
-  { yMin: 18, yMax: 19, xMin: 49, xMax: 64 },
-  { yMin: 20, yMax: 22, xMin: 46, xMax: 68 },
-  { yMin: 23, yMax: 29, xMin: 43, xMax: 71 },
-  { yMin: 30, yMax: 33, xMin: 47, xMax: 69 },
-  { yMin: 34, yMax: 36, xMin: 51, xMax: 66 },
+  // The eastern macro-rim masks this deliberately generous tiled interior.
+  // Progressive bands avoid leaking through its transparent outer corners.
+  { yMin: 16, yMax: 17, xMin: 51, xMax: 72 },
+  { yMin: 18, yMax: 28, xMin: 50, xMax: 73 },
+  { yMin: 29, yMax: 29, xMin: 57, xMax: 66 },
 ];
+
+const walkableGroundBands: readonly TileBand[] = [
+  // Collision stays conservative even though extra grass is rendered under
+  // the massif. The actor can never disappear beneath an opaque cliff arm.
+  { yMin: 12, yMax: 28, xMin: 14, xMax: 26 },
+  { yMin: 18, yMax: 28, xMin: 50, xMax: 72 },
+];
+
+const isInBands = ({ x, y }: GridPoint, bands: readonly TileBand[]): boolean =>
+  bands.some(
+    (band) =>
+      y >= band.yMin &&
+      y <= band.yMax &&
+      x >= band.xMin &&
+      x <= band.xMax,
+  );
 
 const pathTiles = new Set<string>();
 
@@ -76,21 +90,31 @@ blockRect(24, 20, 1, 1);
 export const isWorldTileInside = ({ x, y }: GridPoint): boolean =>
   x >= 0 && y >= 0 && x < WORLD_WIDTH && y < WORLD_HEIGHT;
 
-export const isGroundTile = ({ x, y }: GridPoint): boolean =>
-  groundBands.some(
-    (band) =>
-      y >= band.yMin &&
-      y <= band.yMax &&
-      x >= band.xMin &&
-      x <= band.xMax,
-  );
+export const isGroundTile = (point: GridPoint): boolean =>
+  isInBands(point, visibleGroundBands);
+
+const isWalkableGroundTile = (point: GridPoint): boolean =>
+  isInBands(point, walkableGroundBands);
 
 export const isPathTile = (point: GridPoint): boolean => pathTiles.has(pointKey(point));
 
-export const isWorldTileWalkable = (point: GridPoint): boolean =>
-  isWorldTileInside(point) &&
-  (isGroundTile(point) || isPathTile(point)) &&
-  !blockedTiles.has(pointKey(point));
+const isBridgeFootprint = (point: GridPoint): boolean =>
+  point.x >= 22 && point.x <= 49 && point.y >= 21 && point.y <= 23;
+
+export const isWorldTileWalkable = (point: GridPoint): boolean => {
+  if (!isWorldTileInside(point) || blockedTiles.has(pointKey(point))) {
+    return false;
+  }
+
+  // The bridge overlaps the two landmasses at its anchors. Its rail rows stay
+  // blocked there as well; otherwise an actor could step onto a railing as soon
+  // as the prefab reaches grass even though the same row is blocked over void.
+  if (isBridgeFootprint(point)) {
+    return point.y === 22;
+  }
+
+  return isWalkableGroundTile(point);
+};
 
 export const tileToWorldTopLeft = ({ x, y }: GridPoint): GridPoint => ({
   x: x * TILE_SIZE,
@@ -117,9 +141,9 @@ const tileHash = ({ x, y }: GridPoint): number => {
 
 export const terrainFrameFor = (point: GridPoint): number => {
   if (!isPathTile(point)) {
-    // One restrained grass base prevents generated samples with incompatible
-    // edge lighting from revealing the 48 px grid as a checkerboard.
-    return 0;
+    // All four samples come from the same grass panel. A stable coordinate
+    // hash avoids both a checkerboard pattern and visual changes between runs.
+    return tileHash(point) % 4;
   }
 
   const north = isPathTile({ x: point.x, y: point.y - 1 });

@@ -14,6 +14,8 @@ terrain="$SOURCE/terrain-atlas-alpha.png"
 architecture="$SOURCE/architecture-atlas-alpha.png"
 props="$SOURCE/props-atlas-alpha.png"
 statue="$SOURCE/angel-statue-alpha.png"
+massif="$SOURCE/sanctuary-massif-alpha.png"
+east_island_rim="$SOURCE/east-island-rim-alpha.png"
 effects="$SOURCE/environment-fx-alpha.png"
 cliffs="$SOURCE/cliff-edge-atlas-alpha.png"
 cliffs_v2="$SOURCE/cliff-edge-atlas-v2-alpha.png"
@@ -197,6 +199,16 @@ convert "$OUT/structures/bridge-middle.png" -trim +repage -filter point \
 convert "$OUT/structures/bridge-east.png" -trim +repage -filter point \
   -resize 240x144! "PNG32:$OUT/structures/bridge-v2-east.png"
 
+# The bridge body stays below actors while this exact lower-rail crop is drawn
+# above them. Keeping the overlay on a full 240 x 144 transparent canvas means
+# every module still snaps to the same three-row footprint.
+for section in middle east; do
+  convert "$OUT/structures/bridge-v2-${section}.png" \
+    -crop 240x48+0+96 +repage \
+    -gravity south -background none -extent 240x144 \
+    "PNG32:$OUT/structures/bridge-v2-${section}-front.png"
+done
+
 # Natural props. Their collision footprints are declared separately in TypeScript.
 fit_asset "$props" 312x312+1+1 48x48 "$OUT/props/rock-small.png"
 fit_asset "$props" 312x312+314+1 96x96 "$OUT/props/rocks-medium.png"
@@ -216,6 +228,18 @@ fit_asset "$props" 312x313+627+940 144x96 "$OUT/props/cloud-puff.png"
 fit_asset "$props" 312x313+941+940 96x144 "$OUT/props/floating-rock.png"
 
 convert "$statue" -trim +repage -filter point -resize 864x672 -gravity south -background none -extent 864x672 "$OUT/monuments/angel-statue.png"
+
+# Original macro-prefab generated for the non-walkable sanctuary boundary.
+# It deliberately excludes the tiled floor, stairs and bridge. Its 32 x 22
+# logical footprint is padded (never stretched) so the pixel density remains
+# consistent with the 48 px world grid.
+convert "$massif" -gravity north -background none -extent 1536x1056 \
+  "PNG32:$OUT/monuments/sanctuary-massif.png"
+
+# Secondary open-world island: only its non-walkable rim is baked. The tiled
+# playable interior and the bridge entrance remain runtime terrain.
+convert "$east_island_rim" -gravity north -background none -extent 1536x1056 \
+  "PNG32:$OUT/monuments/east-island-rim.png"
 
 mkdir -p "$TMP/waterfall" "$TMP/cloud"
 for index in 0 1 2 3; do
