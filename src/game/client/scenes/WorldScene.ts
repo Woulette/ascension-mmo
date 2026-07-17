@@ -309,7 +309,9 @@ export class WorldScene extends Phaser.Scene {
     const viewportWidth = Math.max(this.scale.width, 1);
     const viewportHeight = Math.max(this.scale.height, 1);
     const zoom = Phaser.Math.Clamp(
-      Math.min(viewportWidth / 1536, viewportHeight / 864),
+      // Cover the viewport instead of revealing the world-space prefab's
+      // production boundary on screens taller or wider than the 16:9 framing.
+      Math.max(viewportWidth / 1536, viewportHeight / 864),
       0.45,
       1.15,
     );
